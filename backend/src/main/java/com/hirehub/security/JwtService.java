@@ -39,6 +39,10 @@ public class JwtService {
                 .compact();
     }
 
+    public String extractRole(String token) {
+        return getClaims(token).get("role", String.class);
+    }
+
     public String extractEmail(String token) {
         return getClaims(token).get("email", String.class);
     }
@@ -56,7 +60,20 @@ public class JwtService {
         }
     }
 
-    private Claims getClaims(String token) {
+    /** Accepts a raw JWT or {@code Authorization} value ({@code Bearer <jwt>}). */
+    public String resolveToken(String authorization) {
+        if (authorization == null || authorization.isBlank()) {
+            return null;
+        }
+        String value = authorization.trim();
+        if (value.regionMatches(true, 0, "Bearer ", 0, 7)) {
+            return value.substring(7).trim();
+        }
+        return value;
+    }
+
+    private Claims getClaims(String tokenOrAuthorization) {
+        String token = resolveToken(tokenOrAuthorization);
         return Jwts.parser()
                 .verifyWith(signingKey)
                 .build()

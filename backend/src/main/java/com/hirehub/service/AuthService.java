@@ -5,26 +5,33 @@ import com.hirehub.dto.GenericResponse;
 import com.hirehub.dto.LoginRequest;
 import com.hirehub.dto.auth.AuthResponse;
 import com.hirehub.dto.auth.RegisterRequest;
+import com.hirehub.entity.CandidateProfile;
 import com.hirehub.entity.User;
 import com.hirehub.enums.Role;
+import com.hirehub.repository.CandidateProfileRepository;
 import com.hirehub.repository.UserRepository;
 import com.hirehub.security.JwtService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AuthService {
 
     private final UserRepository userRepository;
+    private final CandidateProfileRepository candidateProfileRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
 
-    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService) {
+    public AuthService(UserRepository userRepository, CandidateProfileRepository candidateProfileRepository,
+                       PasswordEncoder passwordEncoder, JwtService jwtService) {
         this.userRepository = userRepository;
+        this.candidateProfileRepository = candidateProfileRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
     }
 
+    @Transactional
     public GenericResponse<AuthResponse> register(RegisterRequest request) {
 
         if (request.getRole().equals(Role.ADMIN)) {
@@ -50,6 +57,12 @@ public class AuthService {
         newUser.setPassword(encryptedPassword);
 
         newUser = userRepository.save(newUser);
+
+        if (request.getRole() == Role.CANDIDATE) {
+            CandidateProfile candidateProfile = new CandidateProfile();
+            candidateProfile.setUser(newUser);
+            candidateProfileRepository.save(candidateProfile);
+        }
 
         String accessToken = jwtService.generateToken(newUser);
 
